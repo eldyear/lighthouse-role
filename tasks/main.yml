@@ -1,0 +1,34 @@
+---
+- name: Install required packages (git, nginx)
+  ansible.builtin.apt:
+    name:
+      - git
+      - nginx
+    state: present
+    update_cache: true
+
+- name: Remove default nginx site config
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Clone LightHouse repository
+  ansible.builtin.git:
+    repo: "{{ lighthouse_vcs }}"
+    dest: "{{ lighthouse_dir }}"
+    version: "{{ lighthouse_version }}"
+    force: true
+
+- name: Deploy LightHouse nginx configuration
+  ansible.builtin.template:
+    src: "lighthouse.conf.j2"
+    dest: "{{ lighthouse_nginx_conf }}"
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Ensure nginx service is started and enabled
+  ansible.builtin.systemd:
+    name: nginx
+    state: started
+    enabled: true
